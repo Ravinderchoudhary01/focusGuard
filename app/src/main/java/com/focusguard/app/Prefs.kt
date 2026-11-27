@@ -71,6 +71,19 @@ class Prefs(context: Context) {
             .split("\n").map { it.trim() }.filter { it.isNotEmpty() }
         set(v) { sp.edit().putString("allowed_channels", v.joinToString("\n")).apply() }
 
+    // ---- Screen inspector (debug) -------------------------------------------
+
+    fun appendDump(text: String) {
+        val updated = (sp.getString("dump", "")!! + text).takeLast(15_000)
+        sp.edit().putString("dump", updated).apply()
+    }
+
+    fun dump(): String = sp.getString("dump", "")!!
+
+    fun clearDump() {
+        sp.edit().remove("dump").apply()
+    }
+
     fun blocks(kind: String): Boolean = if (kind == KIND_SHORTS) blockShorts else blockReels
 
     /**
