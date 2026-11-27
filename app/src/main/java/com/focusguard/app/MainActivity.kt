@@ -46,7 +46,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
@@ -68,10 +71,13 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun FocusGuardScreen() {
     val ctx = LocalContext.current
-    val prefs = remember { Prefs(ctx) }
+    val clipboard = LocalClipboardManager.current
 
     // Re-read prefs every second so stats and the service status stay fresh.
     var tick by remember { mutableIntStateOf(0) }
+    // A fresh Prefs object on every tick. Compose skips cards whose inputs look unchanged, and
+    // Prefs is not observable state, so a new instance is what forces every card to re-read it.
+    val prefs = remember(tick) { Prefs(ctx) }
     LaunchedEffect(Unit) {
         while (true) {
             delay(1000)
@@ -338,9 +344,29 @@ private fun FocusGuardScreen() {
         SectionCard("Advanced") {
             SwitchRow(
                 "Debug logging",
-                "Writes the screen IDs it sees to Logcat (tag FocusGuard) so you can fix rules.json",
+                "Records what YouTube and Instagram screens look like, shown below and in Logcat (tag FocusGuard)",
                 prefs.debug,
             ) { on -> set { prefs.debug = on } }
+            if (prefs.debug) {
+                Text(
+                    "How to use: switch this on, open the app that isn't blocked (for example " +
+                        "Instagram Lite), open its Home, then the Reels screen, then come back " +
+                        "here. Tap Copy and send it to your developer. It lists buttons, tabs and " +
+                        "short labels only; glance through it before sharing.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = {
+                        clipboard.setText(AnnotatedString(prefs.dump()))
+                    }) { Text("Copy") }
+                    OutlinedButton(onClick = { set { prefs.clearDump() } }) { Text("Clear") }
+                }
+                val dumpText = prefs.dump()
+                Text(
+                    if (dumpText.isEmpty()) "(nothing recorded yet)" else dumpText.takeLast(3000),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                )
+            }
         }
     }
 
