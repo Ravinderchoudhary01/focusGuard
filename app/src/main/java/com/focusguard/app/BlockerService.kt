@@ -134,6 +134,7 @@ class BlockerService : AccessibilityService() {
         val allText = mutableListOf<String>()
         val seen = if (prefs.debug) sortedSetOf<String>() else null
         val selectedLabels = if (prefs.debug) sortedSetOf<String>() else null
+        val dump = if (prefs.debug) linkedSetOf<String>() else null
 
         walk(root) { node ->
             val fullId = node.viewIdResourceName
@@ -165,10 +166,28 @@ class BlockerService : AccessibilityService() {
                     if (isChannelNode) precise.add(s) else if (allText.size < 400) allText.add(s)
                 }
             }
+            // Screen inspector: structure plus short labels of buttons/tabs only (never long text).
+            if (dump != null && node.isVisibleToUser && dump.size < 150) {
+                val label = listOf(node.text, node.contentDescription)
+                    .mapNotNull { it?.toString()?.trim() }
+                    .firstOrNull { it.isNotEmpty() && it.length <= 25 }
+                if (node.isClickable || node.isSelected || fullId != null || label != null) {
+                    dump.add(
+                        buildString {
+                            append(node.className?.toString()?.substringAfterLast('.') ?: "?")
+                            if (fullId != null) append(" #").append(fullId.substringAfter(":id/"))
+                            if (node.isSelected) append(" [selected]")
+                            if (node.isClickable) append(" [click]")
+                            if (label != null) append(" \"").append(label).append('"')
+                        },
+                    )
+                }
+            }
             false // keep walking
         }
 
         if (seen != null) logIds(rule, seen, blocked, exempt, selectedLabels.orEmpty())
+        if (dump != null) recordDump(rule, dump, blocked)
 
         val now = SystemClock.elapsedRealtime()
         if (watchOpen) {
@@ -355,6 +374,20 @@ class BlockerService : AccessibilityService() {
 
     private fun toast(message: String) {
         Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show()
+    }
+
+    private var lastDumpSig = 0
+    private var lastDumpAt = 0L
+
+    /** Saves what the screen looked like (when it changes) so the app can show it. */
+    private fun recordDump(rule: AppRule, lines: Set<String>, blocked: Boolean) {
+        val sig = lines.hashCode()
+        val now = SystemClock.elapsedRealtime()
+        if (sig == lastDumpSig || now - lastDumpAt < 1_500) return
+        lastDumpSig = sig
+        lastDumpAt = now
+        val time = java.time.LocalTime.now().withNano(0)
+        prefs.appendDump("== $time ${rule.name} blocked=$blocked\n${lines.joinToString("\n")}\n\n")
     }
 
     private fun logIds(
