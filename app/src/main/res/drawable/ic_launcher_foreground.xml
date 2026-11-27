@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shield with a focus ring. Kept inside the 66dp safe zone of the 108dp adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,27 L77,35 L77,56 C77,70 67,78 54,83 C41,78 31,70 31,56 L31,35 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#0F766E"
+        android:strokeWidth="3.5"
+        android:pathData="M54,44 A11,11 0 1,0 54.01,44 Z" />
+    <path
+        android:fillColor="#0F766E"
+        android:pathData="M54,51 A4,4 0 1,0 54.01,51 Z" />
+</vector>
